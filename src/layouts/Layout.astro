@@ -89,6 +89,50 @@ import "@fontsource-variable/montserrat";
     color: var(--background);
   }
 
+  body {
+    animation: page-enter 800ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  }
+
+  @keyframes page-enter {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+
+  [data-reveal].reveal-pending {
+    opacity: 0;
+    transform: translateY(24px) scale(0.985);
+    filter: blur(4px);
+    transition:
+      opacity 750ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      transform 750ms cubic-bezier(0.2, 0.7, 0.2, 1),
+      filter 750ms cubic-bezier(0.2, 0.7, 0.2, 1);
+    transition-delay: var(--reveal-delay, 0ms);
+    will-change: opacity, transform, filter;
+  }
+
+  [data-reveal].reveal-pending.is-revealed {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    body {
+      animation: none;
+    }
+
+    [data-reveal].reveal-pending {
+      opacity: 1;
+      transform: none;
+      filter: none;
+      transition: none;
+    }
+  }
+
   /* Scrollbar styles */
 
   ::-webkit-scrollbar {
@@ -115,3 +159,27 @@ import "@fontsource-variable/montserrat";
     scrollbar-color: var(--sec) var(--background);
   }
 </style>
+
+<script>
+  const revealTargets = document.querySelectorAll<HTMLElement>("[data-reveal]");
+  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  if (!reduceMotion && "IntersectionObserver" in window) {
+    const revealObserver = new IntersectionObserver(
+      (entries, observer) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("is-revealed");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.12, rootMargin: "0px 0px -8% 0px" },
+    );
+
+    revealTargets.forEach((target) => {
+      target.classList.add("reveal-pending");
+      revealObserver.observe(target);
+    });
+  }
+</script>
